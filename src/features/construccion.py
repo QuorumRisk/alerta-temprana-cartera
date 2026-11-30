@@ -1,4 +1,4 @@
-"""Indicadores originales desde abril–septiembre 2005, sin campos crudos en X."""
+"""Indicadores originales de abril a septiembre de 2005, sin campos crudos en X."""
 
 from __future__ import annotations
 

@@ -49,7 +49,7 @@ def escribir_resumen(destino: Path, reporte: dict, lifts: dict[str, float]) -> N
 
     texto = f"""# Evaluación transversal reproducible · UCI #350
 
-> ⚠️ **Datos públicos, no de clientes.** Este caso no mide reducción de mora,
+> **Datos públicos, no de clientes.** Este caso no mide reducción de mora,
 > ganancias monetarias ni impacto comercial de Quórum Risk.
 
 ## Conclusión ejecutiva: el modelo debe ganarse su lugar
@@ -74,7 +74,7 @@ para esa misma métrica es **`{candidato}`**, con **{cap_modelo:.2f}%**:
 
 ## Validación honesta
 
-- **Un solo corte transversal**: observación abril–septiembre 2005, etiqueta del mes siguiente.
+- **Un solo corte transversal**: observación abril a septiembre 2005, etiqueta del mes siguiente.
 - **75/25 estratificado** (semilla 42); 4 folds estratificados en desarrollo.
 - Umbrales escogidos con probabilidades **out-of-fold**, nunca con test.
 - **No hay validación out-of-time** ni evidencia de estabilidad entre fechas.
