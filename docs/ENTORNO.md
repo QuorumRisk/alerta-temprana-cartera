@@ -35,3 +35,7 @@ python -m unittest discover -s tests -v
 En el primer arranque el programa descarga el ZIP oficial de UCI y lo conserva en `data/`, carpeta excluida de Git. No se publican las filas originales. La descarga se verifica contra el SHA-256 `56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602`. Si la fuente cambia, preferimos que la ejecución falle a mezclar versiones de los datos.
 
 Después de ejecutar, se puede comparar con `sha256sum` el `metricas.json`, los CSV y las figuras versionadas. Una coincidencia byte a byte de imágenes solo puede garantizarse en el entorno en que se haya comprobado. Y obtener las mismas métricas no convierte esta evaluación transversal en una validación temporal o productiva.
+
+## Referencia de cartera completa
+
+`run_cartera_completa.py` se ejecutó con Python 3.13.18, NumPy 2.5.3, pandas 3.0.5, scikit-learn 1.9.1 y Matplotlib 3.11.2. No pasa por la verificación estricta de versiones de `run_demo.py`; registra su entorno en `reports/cartera_completa/metricas.json`. Con otras versiones de scikit-learn, las métricas pueden moverse en el tercer decimal.

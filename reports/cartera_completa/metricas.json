@@ -1,0 +1,113 @@
+{
+  "aviso": "Datos públicos de UCI, no de clientes. Evaluación transversal de un solo corte.",
+  "dataset": {
+    "doi": "https://doi.org/10.24432/C55S3H",
+    "sha256_zip": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+    "cuentas": 30000,
+    "tasa_incumplimiento": 0.2212
+  },
+  "validacion": {
+    "particion": "75/25 estratificada, semilla 42",
+    "cv": "4 folds estratificados",
+    "n_desarrollo": 22500,
+    "n_prueba": 7500,
+    "tasa_prueba": 0.2212
+  },
+  "modelo_final": {
+    "descripcion": "Bolsa de 4 gradient boosting y regresión logística",
+    "peso_gradient_boosting": 0.9,
+    "parametros": {
+      "learning_rate": 0.03,
+      "max_iter": 600,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 200,
+      "l2_regularization": 10.0
+    },
+    "auc_oof_desarrollo": 0.7873878747677885,
+    "variables": 49
+  },
+  "modelos": {
+    "final": {
+      "roc_auc": 0.7814586027415892,
+      "gini": 0.5629172054831784,
+      "ks": 0.42709282421790473,
+      "pr_auc": 0.5577486381419422,
+      "brier": 0.13461754178165683,
+      "tasa_decil_1": 0.6986666666666667,
+      "lift_decil_1": 3.1585292344786016,
+      "tasa_top_5_pct": 0.776,
+      "captura_top_10_pct": 0.31585292344786015,
+      "captura_top_20_pct": 0.5117540687160941,
+      "deciles_ordenados": true,
+      "razon_decil_1_vs_10": 18.71428571428571,
+      "intervalos_95": {
+        "roc_auc": [
+          0.7687565419966714,
+          0.79352278195336
+        ],
+        "ks": [
+          0.4031780311957226,
+          0.4516972263947499
+        ],
+        "tasa_decil_1": [
+          0.66,
+          0.7293333333333333
+        ]
+      }
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.7816483817342003,
+      "gini": 0.5632967634684005,
+      "ks": 0.42593000220118865,
+      "pr_auc": 0.5563760456297406,
+      "brier": 0.13451277603331263,
+      "tasa_decil_1": 0.7,
+      "lift_decil_1": 3.164556962025316,
+      "tasa_top_5_pct": 0.784,
+      "captura_top_10_pct": 0.31645569620253167,
+      "captura_top_20_pct": 0.5165762507534659,
+      "deciles_ordenados": true,
+      "razon_decil_1_vs_10": 18.749999999999996
+    },
+    "logistica": {
+      "roc_auc": 0.7531222978551878,
+      "gini": 0.5062445957103756,
+      "ks": 0.4040023244056713,
+      "pr_auc": 0.5080057246365743,
+      "brier": 0.14145014196269257,
+      "tasa_decil_1": 0.6413333333333333,
+      "lift_decil_1": 2.8993369499698614,
+      "tasa_top_5_pct": 0.688,
+      "captura_top_10_pct": 0.2899336949969861,
+      "captura_top_20_pct": 0.49668474984930683,
+      "deciles_ordenados": false,
+      "razon_decil_1_vs_10": 10.23404255319149
+    }
+  },
+  "reglas_sin_ml": {
+    "utilizacion_descendente": {
+      "captura_top_10_pct": 0.12296564195298372,
+      "captura_top_20_pct": 0.22362869198312235,
+      "tasa_top_10_pct": 0.272
+    },
+    "peor_atraso_6m_desempate_utilizacion": {
+      "captura_top_10_pct": 0.2224231464737794,
+      "captura_top_20_pct": 0.4370102471368294,
+      "tasa_top_10_pct": 0.492
+    },
+    "estado_actual_y_peor_atraso": {
+      "captura_top_10_pct": 0.3152501506931887,
+      "captura_top_20_pct": 0.4767932489451477,
+      "tasa_top_10_pct": 0.6973333333333334
+    }
+  },
+  "entorno": {
+    "python": "3.13.18",
+    "librerias": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2"
+    }
+  }
+}
