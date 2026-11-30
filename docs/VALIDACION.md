@@ -31,3 +31,9 @@ Identificamos por separado el candidato con mayor AP y el de mayor captura top 2
 Aquí no hay prueba temporal, intervalos de incertidumbre, verificación completa de cuándo estaban disponibles los datos ni evaluación de costes y capacidad del equipo de gestión. También faltan revisión de sesgos y seguridad, calibración por segmentos, seguimiento de PSI y drift, y validación de políticas de contacto.
 
 Una predicción de default identifica correlaciones del historial con un evento futuro. No demuestra que llamar al cliente prevenga ese evento; para sostener esa afirmación habría que medir la intervención con un diseño experimental o causal.
+
+## Referencia de cartera completa
+
+Usa las 30.000 cuentas, con la misma partición 75/25 estratificada y la misma semilla. Dentro del 75 % de desarrollo comparamos 16 configuraciones de gradient boosting por AUC out-of-fold en cuatro folds estratificados. El modelo final promedia los cuatro modelos de esos folds y los combina con una regresión logística; el peso se eligió con predicciones out-of-fold, sin tocar la prueba.
+
+Sobre la prueba reportamos AUC, Gini, KS, PR-AUC, Brier, la tabla por deciles con su probabilidad media y la captura acumulada. Los intervalos al 95 % de AUC, KS y tasa del primer decil salen de 500 remuestreos bootstrap. La comparación sin ML usa tres reglas fijadas de antemano: utilización, peor atraso de seis meses con desempate por utilización, y estado del mes actual seguido de las dos anteriores.

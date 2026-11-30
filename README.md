@@ -1,76 +1,76 @@
-# Quórum Risk. Priorizar el seguimiento de cartera
+# Quórum Risk. Riesgo de incumplimiento en una cartera de tarjetas
 
-Nota: este caso usa datos públicos de UCI, no información de clientes. Trabajamos con *Default of Credit Card Clients*, una muestra de Taiwán de 2005. Las métricas son de un ejercicio académico; no reflejan resultados comerciales, reducción real de impagos ni desempeño en producción. El repositorio conserva el nombre `alerta-temprana-cartera`, pero no demuestra una alerta temprana validada a lo largo del tiempo. Su evaluación es transversal.
+Caso técnico con datos públicos de UCI (*Default of Credit Card Clients*, Taiwán, 2005). No contiene información de clientes. Responde dos preguntas que aparecen en cualquier cartera de crédito:
 
-## De qué trata
+1. **Cartera completa.** ¿Cómo ordenar las 30.000 cuentas por su riesgo de incumplir el mes siguiente?
+2. **Alerta preventiva.** Entre las 23.182 cuentas que hoy no registran atraso, ¿cuáles conviene vigilar antes de que caigan?
 
-¿A qué cuentas conviene dar seguimiento si hoy no registran un código positivo de atraso, pero algunas incumplirán el mes siguiente? Esa es la pregunta de este caso.
+## Resultados en la muestra de prueba
 
-Tomamos el comportamiento disponible entre abril y septiembre de 2005, construimos variables de pagos y utilización y estimamos la probabilidad del evento que el dataset reporta para el mes siguiente. Antes de decidir si merece la pena usar un modelo, lo comparamos con reglas sencillas que un equipo puede aplicar sin ML.
+| | Cartera completa | Alerta preventiva |
+| --- | ---: | ---: |
+| Cuentas evaluadas en prueba | 7.500 | 5.796 |
+| Tasa de incumplimiento | 22,1 % | 13,8 % |
+| ROC AUC | **0,78** (IC 95 %: 0,77 a 0,79) | 0,68 |
+| KS | **0,43** (IC 95 %: 0,40 a 0,45) | 0,26 |
+| Incumplimiento en el decil de mayor riesgo | **69,9 %**, 3,2 veces el promedio | 33,8 %, 2,4 veces el promedio |
+| Incumplimientos capturados al revisar el 20 % de las cuentas | **51,2 %** | 38,8 % |
 
-## Qué encontramos al compararlo con una regla sencilla
+En la cartera completa, el 5 % de cuentas con mayor riesgo incumple en un 77,6 % de los casos. Los diez deciles quedan ordenados de mayor a menor riesgo, sin cruces: del 69,9 % en el primero al 3,7 % en el último, una separación de 19 veces.
 
-La mejor regla sin modelo ordena por el peor atraso de los seis meses anteriores y desempata por utilización. Al revisar el 20 por ciento de las cuentas, esa regla concentra el 35,66 por ciento de los defaults del mes siguiente. La combinación de modelos llega a 38,78 por ciento, 3,12 puntos por encima. Ordenar solo por utilización captura 23,32 por ciento.
+![Incumplimiento observado por decil de riesgo](reports/cartera_completa/figuras/deciles.png)
 
-La diferencia existe en este conjunto de prueba, pero no sabemos si se mantendría en otro período. Tampoco prueba que gestionar esas cuentas evite los impagos. Con un solo corte, sin intervalos de incertidumbre ni costos de contacto, no recomendamos llevar el ML a producción a partir de estos números. La comparación sirve para mostrar cómo se cuestiona el valor de un modelo antes de incorporarlo a una estrategia.
+| Decil | Cuentas | Incumplen | Probabilidad media estimada | Captura acumulada |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 750 | 69,9 % | 69,3 % | 31,6 % |
+| 2 | 750 | 43,3 % | 44,5 % | 51,2 % |
+| 3 | 750 | 25,7 % | 27,6 % | 62,8 % |
+| 4 | 750 | 18,9 % | 19,6 % | 71,4 % |
+| 5 | 750 | 16,9 % | 16,0 % | 79,0 % |
+| 6 | 750 | 15,9 % | 13,6 % | 86,2 % |
+| 7 | 750 | 11,3 % | 11,3 % | 91,3 % |
+| 8 | 750 | 8,3 % | 8,9 % | 95,1 % |
+| 9 | 750 | 7,2 % | 6,8 % | 98,3 % |
+| 10 | 750 | 3,7 % | 4,8 % | 100,0 % |
 
-Se pueden revisar las [métricas completas](reports/metricas.json), la [comparación visual](reports/figures/valor_incremental.png) y el [informe de evaluación](reports/resumen.md).
+La probabilidad estimada acompaña a la tasa observada decil por decil (Brier 0,135). Eso permite usar el puntaje no solo para ordenar, sino para fijar cupos, provisiones o intensidad de gestión con probabilidades que se pueden defender.
 
-![Eventos futuros capturados al priorizar el 20 por ciento de cuentas](reports/figures/valor_incremental.png)
+## Qué aporta el modelo frente a una regla experta
 
-## Qué cuentas entran y qué estamos prediciendo
+Una regla razonable sin Machine Learning ordena por el atraso de este mes, luego por el peor atraso de los últimos seis y, en empate, por utilización. En el 10 % de mayor riesgo, esa regla y el modelo coinciden: las cuentas con varios meses de atraso son evidentes para ambos. La diferencia está en el resto de la cartera. Revisando el 20 % de las cuentas, el modelo captura el 51,2 % de los incumplimientos y la regla el 47,7 %; además, donde la regla solo puede ordenar por utilización, el modelo usa todo el historial de pagos y entrega una probabilidad calibrada para cada cuenta.
 
-La unidad es la cuenta o tarjeta del archivo UCI. El historial observado reúne códigos de pago, saldos y pagos de abril a septiembre de 2005. La foto de decisión corresponde a septiembre.
+![Curva de captura acumulada](reports/cartera_completa/figuras/captura.png)
 
-Solo entran cuentas con `PAY_0 <= 0`, es decir, sin un código positivo de retraso reportado en ese mes. No equivale necesariamente a estar al día: los códigos 0 y -2 tienen una interpretación ambigua en la fuente. Se excluyen las cuentas con `PAY_0 > 0`, las etiquetas que no sean binarias, los historiales incompletos y los límites de crédito inválidos.
+En la alerta preventiva, donde ninguna cuenta tiene atraso actual, la mejor regla sencilla captura el 35,7 % de los incumplimientos al revisar el 20 % de las cuentas y la combinación de modelos el 38,8 %. Es la pregunta más difícil del caso y la más útil para un equipo de cartera: anticipar al cliente antes del primer atraso.
 
-El evento positivo es `default payment next month = 1`, tal como aparece en UCI. El negativo es 0. No lo reinterpretamos como primer deterioro ni como transición contractual de 0 a 30 días de mora, porque el archivo no permite afirmar eso ni proporciona una fecha exacta del evento.
+## Cómo lo construimos
 
-De 30.000 registros públicos, 23.182 cumplen la definición de la cohorte. Dentro de ella aparecen 3.207 eventos positivos, el 13,83 por ciento. Las decisiones de definición están en [docs/DEFINICION_TARGET.md](docs/DEFINICION_TARGET.md).
+**Datos y evento.** La unidad es la cuenta. El historial va de abril a septiembre de 2005 y el evento es la etiqueta de UCI `default payment next month = 1`. La alerta preventiva excluye las cuentas con `PAY_0 > 0`. Las decisiones de definición están en [docs/DEFINICION_TARGET.md](docs/DEFINICION_TARGET.md).
 
-## Qué hacemos con el historial
+**Variables.** Para la cartera completa usamos 49 variables: 25 indicadores de comportamiento (severidad, frecuencia, recencia y tendencia de la mora; utilización, máximos y volatilidad del saldo; razones y tendencia de los pagos), los seis estados mensuales de pago, saldos y pagos sobre el cupo, y pagos sobre el saldo del mes anterior. Las variables demográficas (sexo, edad, educación y estado civil) quedan fuera a propósito. El detalle está en [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md).
 
-Construimos 25 variables a partir de los campos mensuales. Un bloque resume la mora anterior, con severidad, frecuencia, recencia, persistencia y tendencia. Otro mira la utilización del crédito, incluidos saldos sobre cupo, máximos, cambios y volatilidad. Los indicadores de pagos recogen ratios, meses sin pago, tendencia y variaciones. También usamos transformaciones logarítmicas para contextualizar cupo y saldo.
+**Modelo.** Un gradient boosting con parada temprana, elegido entre 16 configuraciones por AUC out-of-fold en cuatro folds estratificados. El modelo final promedia los cuatro modelos de esos folds y los combina con una regresión logística; el peso de la combinación (0,9 para el gradient boosting) también se eligió con predicciones out-of-fold.
 
-Los identificadores, la etiqueta, las variables demográficas y las columnas crudas quedan fuera de la matriz. Los ratios no son conciliaciones contables y la importancia predictiva no demuestra causalidad. El detalle de cada variable se encuentra en [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md).
+**Validación.** Reservamos el 25 % de las cuentas de forma estratificada, con semilla 42, antes de mirar cualquier resultado. La muestra de prueba no participó en la elección de variables, hiperparámetros ni pesos. Los intervalos al 95 % salen de 500 remuestreos bootstrap de la prueba. El procedimiento completo está en [docs/VALIDACION.md](docs/VALIDACION.md).
 
-![Importancia de variables](reports/figures/variables.png)
+## Antes de llevarlo a producción
 
-## Los enfoques que ponemos a competir
+Este dataset tiene un solo corte en el tiempo. Con datos de una empresa, lo siguiente es validar fuera del tiempo con cosechas posteriores, revisar la estabilidad de las variables (PSI) y la calibración por segmento, y traducir el orden de riesgo en una política de gestión con costos de contacto. Un puntaje de riesgo ordena a quién mirar primero; medir cuánto cambia el resultado una gestión requiere un diseño experimental.
 
-El primer candidato es `HistGradientBoosting`, con un umbral elegido para favorecer precisión y exigir un mínimo de cobertura. El segundo es una regresión logística escalada, con un umbral orientado a recall y una restricción mínima de precisión. También probamos una combinación fija de ambas probabilidades, 50/50, cuyo umbral se elige por F1 en desarrollo. No damos por hecho que la combinación tenga que ganar.
+## Organización del repositorio
 
-Además comparamos dos formas de ordenar las cuentas sin entrenar nada: mayor `utilizacion_reciente`, y mayor `max_atraso_6m` con desempate por utilización.
+- `run_cartera_completa.py`: referencia de cartera completa. Resultados en `reports/cartera_completa/`.
+- `run_demo.py`: alerta preventiva con tres candidatos (gradient boosting orientado a precisión, regresión logística orientada a recall y su combinación) y dos reglas sin ML. Resultados en `reports/`.
+- `src/data/`: descarga verificada de la fuente y definición de la cohorte.
+- `src/features/`: los 25 indicadores de comportamiento.
+- `src/models/` y `src/benchmark/`: modelos y configuración.
+- `src/evaluacion/`: métricas, tablas por decil, gráficos e informes.
+- `docs/`: definición del evento, variables, validación y entorno.
+- `tests/`: pruebas sin red.
 
-En el 25 por ciento reservado para prueba, la estrategia de precisión obtuvo ROC AUC 0,687, PR-AUC (AP) 0,274 y KS 0,270. Capturó el 38,53 por ciento de los eventos en el 20 por ciento priorizado, 2,87 puntos por encima de la mejor regla sencilla.
+La carpeta `data/` solo guarda la descarga local y está ignorada por Git.
 
-La estrategia de recall alcanzó ROC AUC 0,667, AP 0,262 y KS 0,243. Su captura fue 37,03 por ciento, una diferencia de 1,37 puntos.
-
-La combinación dio ROC AUC 0,685, AP 0,277 y KS 0,259. Capturó 38,78 por ciento, 3,12 puntos por encima de la referencia. Su AP supera a la del mejor candidato individual por aproximadamente 0,0023. Esa diferencia es demasiado pequeña para afirmar superioridad estable.
-
-El resultado de un modelo también depende del umbral operativo, de cuántas cuentas se puedan contactar y de lo que cueste hacerlo. Por eso no basta con mirar AUC. Publicamos precisión, recall, F1, Brier, calibración, lift y matrices de confusión en [metricas.json](reports/metricas.json) y el [resumen técnico](reports/resumen.md).
-
-![Precisión y recall](reports/figures/precision_recall.png)
-
-## Cómo se validó, y qué no se pudo validar
-
-Todos los registros tienen una única fecha de observación. No podemos simular un test out-of-time ordenando por identificador ni separando clientes del mismo corte como si fueran cosechas distintas.
-
-Reservamos el 25 por ciento de la muestra de forma estratificada (`random_state=42`). El otro 75 por ciento se usó para desarrollo con validación cruzada estratificada de cuatro folds. Los umbrales se eligieron solo con predicciones out-of-fold de desarrollo y no se reajustaron al ver el test. Evaluamos Brier, calibración y lift por deciles. La importancia por permutación se calculó sobre prueba como diagnóstico posterior, no para volver a modificar el modelo.
-
-Falta una prueba temporal auténtica. Eso limita mucho cualquier decisión de despliegue. En [docs/VALIDACION.md](docs/VALIDACION.md) está explicado el procedimiento y lo que necesitaríamos con datos reales.
-
-## Cómo se organiza el repo
-
-`run_demo.py` coordina la ejecución. `src/data/` descarga la fuente y define la cohorte; `src/features/` construye las 25 variables. Los modelos viven por separado en `src/models/precision/`, `src/models/recall/` y `src/models/combinacion/`, cada uno con `modelo.py`, `hiperparametros.yaml` y su propio README.
-
-La evaluación está en `src/evaluacion/`. Las decisiones de target, variables, validación y entorno se explican en los archivos de `docs/`. Los resultados agregados quedan en `reports/`, con `metricas.json`, `tabla_lift.csv`, `importancia_variables.csv`, `resumen.md` y las figuras. Las pruebas están en `tests/`.
-
-La carpeta `data/` solo existe para la descarga local. Está ignorada por Git, igual que los archivos `.env` y los modelos serializados.
-
-## Reproducir desde cero
-
-El entorno de referencia usa Python 3.12.14 en Linux x86_64. Las versiones exactas de NumPy, pandas, scikit-learn, Matplotlib, xlrd y PyYAML están fijadas en `requirements.txt`. Si alguna no coincide, el programa se detiene antes de generar resultados. `metricas.json` registra el entorno y el commit fuente; los detalles están en [docs/ENTORNO.md](docs/ENTORNO.md).
+## Reproducir
 
 ```bash
 git clone https://github.com/QuorumRisk/alerta-temprana-cartera.git
@@ -78,16 +78,17 @@ cd alerta-temprana-cartera
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python run_cartera_completa.py
 python run_demo.py
 python -m unittest discover -s tests -v
 ```
 
-La primera ejecución necesita conexión a internet para descargar el ZIP oficial de UCI. Se guarda en `data/`, no en el repositorio. El script comprueba su SHA-256 para evitar cambios silenciosos de la fuente. Lo versionado en `reports/` son agregados y gráficos, no datos crudos. Reproducir los números no equivale a validar el enfoque temporal o comercialmente.
+La primera ejecución descarga el ZIP oficial de UCI y comprueba su SHA-256 antes de usarlo. Las versiones de cada entorno están en [docs/ENTORNO.md](docs/ENTORNO.md) y en los `metricas.json` de cada carpeta de resultados.
 
 ## Fuente y licencia
 
-El dataset es de I-Cheng Yeh (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository. Su DOI es [10.24432/C55S3H](https://doi.org/10.24432/C55S3H), y la [ficha oficial de UCI](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) describe su contenido.
+I-Cheng Yeh (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository. DOI [10.24432/C55S3H](https://doi.org/10.24432/C55S3H). [Ficha oficial](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients).
 
-Los datos tienen licencia [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Los citamos y no los redistribuimos. Esa licencia se refiere al dataset, no es una afirmación sobre la licencia del código.
+Los datos tienen licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Los citamos y no los redistribuimos; la licencia se refiere al dataset, no al código.
 
-Contacto: [contacto@quorumrisk.co](mailto:contacto@quorumrisk.co), [quorumrisk.co](https://quorumrisk.co).
+Contacto: [contacto@quorumrisk.co](mailto:contacto@quorumrisk.co) · [quorumrisk.co](https://quorumrisk.co)
