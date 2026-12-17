@@ -1,4 +1,4 @@
-# Quórum Risk. Riesgo de incumplimiento en una cartera de tarjetas
+# Quórum Risk. Riesgo de incumplimiento en cartera de tarjetas
 
 Caso técnico con datos públicos de UCI (*Default of Credit Card Clients*, Taiwán, 2005). No contiene información de clientes. Responde dos preguntas que aparecen en cualquier cartera de crédito:
 
